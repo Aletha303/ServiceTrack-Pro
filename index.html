@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ServiceTrack Pro</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f2f4f7;margin:0;padding:20px;color:#222}
+header{background:#172b4d;color:white;padding:20px;border-radius:10px}
+section{background:white;padding:18px;margin-top:15px;border-radius:10px}
+input,select,textarea,button{width:100%;padding:12px;margin:7px 0;box-sizing:border-box}
+button{background:#174ea6;color:white;border:0;border-radius:6px;font-weight:bold}
+h2{color:#174ea6}
+</style>
+</head>
+<body>
+<header>
+<h1>ServiceTrack Pro</h1>
+<p>Process Serving • Court Filing • Courier Tracking</p>
+</header>
+
+<section>
+<h2>New Job Entry</h2>
+<input id="job" placeholder="Job Number">
+<input id="client" placeholder="Client / Employer">
+<select id="type">
+<option>Process Serving</option>
+<option>Court Filing</option>
+<option>Courier</option>
+</select>
+<input id="date" type="date">
+<input id="pay" type="number" placeholder="Expected Pay ($)">
+<textarea id="notes" placeholder="Job details and notes"></textarea>
+<button onclick="addJob()">Save Job</button>
+</section>
+
+<section>
+<h2>Job Records</h2>
+<div id="records">No jobs entered yet.</div>
+</section>
+
+<script>
+let jobs=[];
+function addJob(){
+let job=document.getElementById('job').value;
+let client=document.getElementById('client').value;
+let type=document.getElementById('type').value;
+let date=document.getElementById('date').value;
+let pay=document.getElementById('pay').value;
+let notes=document.getElementById('notes').value;
+if(!job){alert('Enter a job number');return;}
+jobs.push({job,client,type,date,pay,notes});
+document.getElementById('records').innerHTML=jobs.map(j=>
+'<p><b>'+j.job+'</b> | '+j.type+' | $'+j.pay+'<br>'+j.client+'<br>'+j.date+'<br>'+j.notes+'</p>'
+).join('');
+}
+</script>
+</body>
+</html>

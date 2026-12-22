@@ -1,60 +1,98 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ServiceTrack Pro</title>
-<style>
-body{font-family:Arial,sans-serif;background:#f2f4f7;margin:0;padding:20px;color:#222}
-header{background:#172b4d;color:white;padding:20px;border-radius:10px}
-section{background:white;padding:18px;margin-top:15px;border-radius:10px}
-input,select,textarea,button{width:100%;padding:12px;margin:7px 0;box-sizing:border-box}
-button{background:#174ea6;color:white;border:0;border-radius:6px;font-weight:bold}
-h2{color:#174ea6}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#142b45">
+  <title>ServiceTrack Pro</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #f1f4f8;
+      color: #172b43;
+    }
+    header {
+      background: #142b45;
+      color: white;
+      padding: 22px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 6px; }
+    .subtitle { color: #d5e1ef; }
+    .panel {
+      background: white;
+      padding: 18px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px #00000010;
+    }
+    label { display: block; margin: 12px 0 5px; font-weight: bold; }
+    input, select, textarea, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      font-size: 16px;
+    }
+    button {
+      margin-top: 15px;
+      background: #1765a5;
+      color: white;
+      border: none;
+      font-weight: bold;
+    }
+    button:active { opacity: .8; }
+    .status { color: #287044; font-weight: bold; }
+  </style>
 </head>
 <body>
+
 <header>
-<h1>ServiceTrack Pro</h1>
-<p>Process Serving • Court Filing • Courier Tracking</p>
+  <h1>ServiceTrack Pro</h1>
+  <div class="subtitle">Process Serving • Court Filing • Courier Tracking</div>
 </header>
 
-<section>
-<h2>New Job Entry</h2>
-<input id="job" placeholder="Job Number">
-<input id="client" placeholder="Client / Employer">
-<select id="type">
-<option>Process Serving</option>
-<option>Court Filing</option>
-<option>Courier</option>
-</select>
-<input id="date" type="date">
-<input id="pay" type="number" placeholder="Expected Pay ($)">
-<textarea id="notes" placeholder="Job details and notes"></textarea>
-<button onclick="addJob()">Save Job</button>
+<section class="panel">
+  <h2>New Job</h2>
+
+  <form id="jobForm">
+    <label for="employer">Employer / Assignment Source</label>
+    <input id="employer" value="VSI – Dean Carbajal" required>
+
+    <label for="jobNumber">Job Number</label>
+    <input id="jobNumber" placeholder="Enter job number" required>
+
+    <label for="jobType">Job Type</label>
+    <select id="jobType">
+      <option>Process Serving</option>
+      <option>Court Filing</option>
+      <option>Courier</option>
+      <option>Other</option>
+    </select>
+
+    <label for="caseName">Case Name / Client</label>
+    <input id="caseName" placeholder="Enter case or client">
+
+    <label for="jobDate">Assignment Date</label>
+    <input id="jobDate" type="date" required>
+
+    <label for="jobNotes">Job Notes</label>
+    <textarea id="jobNotes" rows="3" placeholder="Enter assignment details"></textarea>
+
+    <button type="submit">Save Job</button>
+  </form>
+  <p id="status" class="status"></p>
 </section>
 
-<section>
-<h2>Job Records</h2>
-<div id="records">No jobs entered yet.</div>
+<section class="panel">
+  <h2>My Jobs</h2>
+  <div id="jobList">Your saved jobs will appear here.</div>
 </section>
 
-<script>
-let jobs=[];
-function addJob(){
-let job=document.getElementById('job').value;
-let client=document.getElementById('client').value;
-let type=document.getElementById('type').value;
-let date=document.getElementById('date').value;
-let pay=document.getElementById('pay').value;
-let notes=document.getElementById('notes').value;
-if(!job){alert('Enter a job number');return;}
-jobs.push({job,client,type,date,pay,notes});
-document.getElementById('records').innerHTML=jobs.map(j=>
-'<p><b>'+j.job+'</b> | '+j.type+' | $'+j.pay+'<br>'+j.client+'<br>'+j.date+'<br>'+j.notes+'</p>'
-).join('');
-}
-</script>
-</body>
 <script src="app.js"></script>
+</body>
 </html>

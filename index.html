@@ -92,7 +92,38 @@
   <h2>My Jobs</h2>
   <div id="jobList">Your saved jobs will appear here.</div>
 </section>
+<script>
+  
+document.addEventListener("DOMContentLoaded", function() 
+  const form=document. getElementByld("jobForm");
+    const jobList=document.getementByld("jobList");
+      const status=document.getElementByld("status");
+  function showJobs()
+  const jobs=ServiceTrackPro.getAllJobs();
+  jobList.replaceChildren();
+  if (!jobs.length);
+    jobList.textContent="No saved jobs yet.";
+  return;
+  {
+    {
+    }
+    jobs.forEach(job=>
+      const item=document.createElement("div");
+                 const heading=document.createElement("strong");
+    const details=document.createElement("p")
+      
+heading.textContent = job.jobNumber + " — " + job.jobType;
+    details.textContent = job.employer + " • " + (job.caseNumber || "No case entered") + " • " + job.dateAssigned;
+   item.append(heading, details);
+    jobList.append(item);
+    });
+}
+form.addEventListener("submit", function(event) );
+showJobs();
+
+  });
 
 <script src="app.js"></script>
+  document.addEventListener("DOMContentLoaded", function() 
 </body>
 </html>

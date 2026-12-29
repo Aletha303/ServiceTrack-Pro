@@ -70,6 +70,7 @@
     .proof-photos h3 { margin-bottom: 8px; }
     .job-item .delete-job { background: #a52a2a; }
     .summary-total { font-size: 1.25rem; font-weight: bold; }
+    .storage-notice { color: #52657a; font-size: .95rem; }
   </style>
 </head>
 <body>
@@ -77,6 +78,9 @@
 <header>
   <h1>ServiceTrack Pro</h1>
   <div class="subtitle">Process Serving • Court Filing • Courier Tracking</div>
+  <p id="storageNotice" class="storage-notice">
+    Jobs are stored in this browser on this device. Download archived jobs for a separate copy.
+  </p>
 </header>
 
 <section class="panel">
@@ -148,6 +152,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const printRateInput = document.getElementById("printRatePerPage");
   const printingAmount = document.getElementById("printingAmount");
   const photoObjectUrls = new Map();
+  const storageNotice = document.getElementById("storageNotice");
 
   jobDate.value = new Date().toISOString().slice(0, 10);
   printRateInput.value = ServiceTrackPro.getDefaultPrintRatePerPage();
@@ -158,6 +163,118 @@ document.addEventListener("DOMContentLoaded", function () {
       style: "currency",
       currency: "USD"
     });
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[character]);
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error("Could not read a proof photo."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function downloadArchivedJob(job) {
+    const evidence = [];
+    for (const photo of job.evidence || []) {
+      let imageData = photo.imageData;
+      if (!imageData) {
+        const file = await ServiceTrackPro.getEvidencePhoto(photo.id);
+        if (!file) throw new Error("A saved proof photo could not be loaded.");
+        imageData = await readFileAsDataUrl(file);
+      }
+
+      evidence.push({
+        ...photo,
+        imageData
+      });
+    }
+
+    const photosHtml = evidence.map(photo => {
+      const locationText = photo.location
+        ? escapeHtml(photo.location.latitude + ", " + photo.location.longitude)
+        : "Location unavailable";
+      const capturedText = photo.capturedAt
+        ? escapeHtml(new Date(photo.capturedAt).toLocaleString())
+        : "Time not recorded";
+      return `<article class="photo">
+        <img src="${photo.imageData}" alt="Proof photo">
+        <p><strong>Recorded:</strong> ${capturedText}</p>
+        <p><strong>Location:</strong> ${locationText}</p>
+        ${photo.description ? `<p><strong>Documents:</strong> ${escapeHtml(photo.description)}</p>` : ""}
+      </article>`;
+    }).join("\n");
+    const assignedDate = job.dateAssigned
+      ? String(job.dateAssigned).slice(0, 10)
+      : "";
+    const fileContent = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job ${escapeHtml(job.jobNumber)} - ServiceTrack Pro</title>
+  <style>
+    body { font: 16px Arial, sans-serif; color: #172b43; max-width: 800px; margin: 24px auto; padding: 0 16px; }
+    h1, h2 { color: #142b45; }
+    .field { margin: 8px 0; }
+    .photo { margin: 20px 0; padding-top: 12px; border-top: 1px solid #cbd5e1; break-inside: avoid; }
+    .photo img { display: block; max-width: 100%; max-height: 650px; object-fit: contain; }
+    .print-button { padding: 10px 16px; margin-bottom: 20px; }
+    @media print { .print-button { display: none; } body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <button class="print-button" type="button" onclick="window.print()">Print / Save as PDF</button>
+  <h1>ServiceTrack Pro — Job ${escapeHtml(job.jobNumber)}</h1>
+  <p class="field"><strong>Source:</strong> ${escapeHtml(job.employer)}</p>
+  <p class="field"><strong>Service:</strong> ${escapeHtml(job.jobType)}</p>
+  <p class="field"><strong>Case / Client:</strong> ${escapeHtml(job.caseNumber || "Not entered")}</p>
+  <p class="field"><strong>Assignment date:</strong> ${escapeHtml(assignedDate)}</p>
+  <p class="field"><strong>Base compensation:</strong> ${escapeHtml(formatCurrency(job.expectedPay || 0))}</p>
+  <p class="field"><strong>Printing:</strong> ${escapeHtml(Number(job.pagesPrinted || 0))} pages × ${escapeHtml(formatCurrency(ServiceTrackPro.getPrintRate(job)))} = ${escapeHtml(formatCurrency(ServiceTrackPro.getPrintCompensation(job)))}</p>
+  <p class="field"><strong>Total expected compensation:</strong> ${escapeHtml(formatCurrency(ServiceTrackPro.getExpectedCompensation(job)))}</p>
+  <p class="field"><strong>Date paid:</strong> ${escapeHtml(job.datePaid || "Not recorded")}</p>
+  <p class="field"><strong>Notes:</strong><br>${escapeHtml(job.notes || "None").replace(/\n/g, "<br>")}</p>
+  <h2>Proof Photos (${evidence.length})</h2>
+  ${photosHtml || "<p>No proof photos attached.</p>"}
+</body>
+</html>`;
+    const safeJobNumber = String(job.jobNumber).replace(/[^a-z0-9_-]+/gi, "_");
+    const downloadUrl = URL.createObjectURL(new Blob([fileContent], { type: "text/html;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = "ServiceTrack-" + safeJobNumber + ".html";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+  }
+
+  async function requestPersistentStorage() {
+    if (!navigator.storage || !navigator.storage.persist) {
+      storageNotice.textContent = "Jobs are stored in this browser on this device, but this browser cannot protect them from automatic storage cleanup. Download archived jobs for separate copies.";
+      return;
+    }
+
+    try {
+      const alreadyPersistent = await navigator.storage.persisted();
+      const persistent = alreadyPersistent || await navigator.storage.persist();
+      storageNotice.textContent = persistent
+        ? "Jobs are stored on this device with browser storage protection enabled. This helps prevent automatic cleanup but cannot guarantee five-year retention; download archived jobs for separate copies."
+        : "Jobs are stored in this browser on this device, but the browser may clear them. Download archived jobs for separate copies; five-year retention cannot be guaranteed.";
+    } catch (error) {
+      storageNotice.textContent = "Jobs are stored in this browser on this device. Download archived jobs for separate copies; five-year retention cannot be guaranteed.";
+    }
   }
 
   function updatePrintingAmount() {
@@ -325,8 +442,22 @@ document.addEventListener("DOMContentLoaded", function () {
       proofSection.append(photoStatus);
       if (archived) {
         const paymentDate = document.createElement("p");
+        const downloadButton = document.createElement("button");
         const deleteButton = document.createElement("button");
         paymentDate.textContent = "Date paid: " + (job.datePaid || "Not recorded");
+        downloadButton.type = "button";
+        downloadButton.textContent = "Download Job";
+        downloadButton.addEventListener("click", async function () {
+          downloadButton.disabled = true;
+          try {
+            await downloadArchivedJob(job);
+            paymentDate.textContent = "Job file downloaded. You can print it or save it as a PDF.";
+          } catch (error) {
+            paymentDate.textContent = "Could not download job: " + error.message;
+          } finally {
+            downloadButton.disabled = false;
+          }
+        });
         deleteButton.type = "button";
         deleteButton.className = "delete-job";
         deleteButton.textContent = "Delete Job";
@@ -353,6 +484,7 @@ document.addEventListener("DOMContentLoaded", function () {
           compensation,
           paymentDate,
           proofSection,
+          downloadButton,
           deleteButton
         );
       } else {
@@ -476,6 +608,7 @@ document.addEventListener("DOMContentLoaded", function () {
   printRateInput.addEventListener("input", updatePrintingAmount);
   updatePrintingAmount();
   showJobs();
+  requestPersistentStorage();
 });
 </script>
 </body>
